@@ -109,10 +109,10 @@ Extraction accuracy on 13 test cases (receipts, spoken amounts, transfers, card 
 - `gemma3:4b` gives the best accuracy for its speed. To use it, set `OLLAMA_MODEL=gemma3:4b` in `.env` and run `docker compose up -d --force-recreate api`.
 - Scores vary by about ±1 between runs, because model output isn't fully deterministic.
 
-Run it yourself with `./benchmarks/llm/run.sh <model> [model...]`.
+These results come from the original 13-case benchmark. It has since been replaced by an eval suite with 126 extraction cases and 47 agent questions. Each run is saved and compared with the last one, so regressions show up: `cd server && npm run eval -- extraction --model <model>[,<model>]`.
 
-- 📊 **[Full benchmark results](./benchmarks/llm/RESULTS.md)**: timings and per-case scores for every model.
-- 🧪 **[How to run the benchmark](./benchmarks/llm/README.md)**: setup, test cases and scoring.
+- 📊 **[Full benchmark results](./server/evals/benchmark-2026-11-22.md)**: timings and per-case scores for every model.
+- 🧪 **[Eval suite](./server/evals/README.md)**: how to run it, how runs are compared, and how to add cases.
 
 ---
 
@@ -174,5 +174,5 @@ cd server && npm run seed:sample        # npm run seed:sample:clear removes it a
 
 - **[ARCHITECTURE.md](./ARCHITECTURE.md)**: Deep dive into microservices, Kafka event contracts, database schemas, and REST APIs.
 - **[docs/AGENT.md](./docs/AGENT.md)**: How the "ask your ledger" agent works: tools, agent loop, guardrails, configuration and metrics.
-- **[LLM Benchmark](./benchmarks/llm/README.md)**: Runnable model comparison suite. Results are in [RESULTS.md](./benchmarks/llm/RESULTS.md).
+- **[Eval suite](./server/evals/README.md)**: Extraction and agent evals with run-to-run regression checks. Earlier benchmark results are in [benchmark-2026-11-22.md](./server/evals/benchmark-2026-11-22.md).
 - **[MEDIUM_ARTICLE.md](./MEDIUM_ARTICLE.md)**: Article covering the architectural decisions, local AI model selection, and trade-offs.

@@ -10,6 +10,9 @@
     "migrate": "node src/db/migrate.js",
     "ask": "node src/agent/ask.cli.js",
     "test": "node --test test/",
+    "eval": "node evals/run.js",
+    "eval:extraction": "node evals/run.js extraction",
+    "eval:agent": "node evals/run.js agent",
     "seed:sample": "node src/db/seed-sample.js",
     "seed:sample:clear": "node src/db/seed-sample.js --clear",
     "dev:debug": "node --inspect --watch src/server.js"

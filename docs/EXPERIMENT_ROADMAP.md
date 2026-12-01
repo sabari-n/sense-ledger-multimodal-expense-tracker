@@ -19,7 +19,7 @@ Each experiment builds on the one before.
 | # | Experiment | Area | Status |
 |---|---|---|---|
 | 1 | Ask your ledger | Tool calling and agents | Done |
-| 2 | Eval suite | Evals | Planned |
+| 2 | Eval suite | Evals | In progress |
 | 3 | Fine-tuned 1B model | Fine-tuning | Planned |
 | 4 | Search over receipts | RAG | Planned |
 | 5 | LLM tracing | Observability | Planned |
@@ -49,7 +49,7 @@ The LLM gets tools such as `query_expenses(category, date_range)` and `get_balan
 
 **Hypothesis:** a larger, repeatable eval suite will catch regressions from prompt and model changes that the current 13-case benchmark misses.
 
-**Setup:** turn the benchmark in [`benchmarks/llm`](../benchmarks/llm) into a real eval suite:
+**Setup:** turn the original 13-case benchmark into a real eval suite:
 
 - 100+ test cases for extraction, plus test questions for the experiment 1 agent
 - Results saved per run so runs can be compared
@@ -59,6 +59,8 @@ The LLM gets tools such as `query_expenses(category, date_range)` and `get_balan
 **Measure:** per-case pass/fail and accuracy per run, compared with the previous run.
 
 **Success when:** one command runs the suite and shows what improved and what regressed against the last run.
+
+**Status:** built. See [server/evals/README.md](../server/evals/README.md). Baselines are still to be recorded.
 
 ### 3. Fine-tuned 1B model
 

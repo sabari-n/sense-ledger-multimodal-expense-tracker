@@ -203,7 +203,6 @@ export async function runAgentLoop({ question, history, chat, runTool, model, ma
 
       let outcome = seenCalls.get(key);
       if (!outcome) {
-        console.log('name, args',name, args)
         outcome = await runTool(name, args);
         seenCalls.set(key, outcome);
       }

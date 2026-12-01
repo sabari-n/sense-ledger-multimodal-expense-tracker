@@ -1,0 +1,13 @@
+SAMPLE FUELS
+HP Petrol Pump, Example Road
+Bengaluru 560000
+GSTIN: 29ABCDE1234F1Z5
+Bill No: 004512   Pump: 03
+Date: 18/11/2026  Time: 08:14
+Product: PETROL
+Rate: 102.92 /Ltr
+Volume: 19.43 Ltr
+Amount: 2000.00
+Vehicle No: KA01AB0000
+Mode: CARD
+Thank you. Visit again

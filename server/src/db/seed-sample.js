@@ -10,6 +10,8 @@
  *
  * Refuses to run with NODE_ENV=production unless --force is given.
  */
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { Op } from 'sequelize';
 import sequelize, { Expense, Account, Category } from '../models/index.js';
 import { env } from '../config/env.js';
@@ -130,7 +132,7 @@ function generateMonth(month, cardBillDue) {
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
-async function clearSample(transaction) {
+export async function clearSample(transaction) {
   return Expense.destroy({
     where: {
       [Op.or]: [
@@ -142,26 +144,27 @@ async function clearSample(transaction) {
   });
 }
 
-async function seed(transaction) {
-  const accounts = new Map((await Account.findAll({ raw: true, transaction })).map((a) => [a.name, a.id]));
-  const categories = new Map((await Category.findAll({ raw: true, transaction })).map((c) => [c.name, c.id]));
-  const need = (map, name, kind) => {
-    if (!map.has(name)) throw new Error(`Sample data needs the ${kind} "${name}". Start the API once so defaults are seeded.`);
-    return map.get(name);
-  };
-
-  const now = new Date();
-  const tz = env.timezone;
-  const thisMonth = localToday(tz, now).slice(0, 7);
-  const firstMonth = shiftMonth(thisMonth, -(MONTHS - 1));
+/**
+ * The whole sample ledger as plain rows, without touching the database. Deterministic for a
+ * given `now` and `timezone`, so the eval suite (server/evals) seeds the same ledger every run
+ * and computes expected answers from these rows instead of through the agent's SQL.
+ *
+ * Each row: { type, amount, account, toAccount, category, subcategory, text, date ('YYYY-MM-DD'
+ * local), at (UTC Date), source }. Opening balances are income rows with source 'adjustment'.
+ *
+ * @param {{ now?: Date, timezone?: string, months?: number }} [opts]
+ */
+export function buildSampleLedger({ now = new Date(), timezone = env.timezone, months = MONTHS } = {}) {
+  const thisMonth = localToday(timezone, now).slice(0, 7);
+  const firstMonth = shiftMonth(thisMonth, -(months - 1));
 
   const rows = [];
-  const openingDate = zonedTime(monthRange(shiftMonth(firstMonth, -1)).end, 9, 0, tz);
+  const openingDay = monthRange(shiftMonth(firstMonth, -1)).end;
+  const openingAt = zonedTime(openingDay, 9, 0, timezone);
   for (const [account, amount] of Object.entries(OPENING_BALANCES)) {
     rows.push({
-      transaction_type: T.INCOME, amount, account_id: need(accounts, account, 'account'),
-      category_id: need(categories, 'Other Income', 'category'), subcategory: '',
-      original_text: OPENING_BALANCE_TEXT, source: TRANSACTION_SOURCES.ADJUSTMENT, date: openingDate,
+      type: T.INCOME, amount, account, toAccount: null, category: 'Other Income', subcategory: '',
+      text: OPENING_BALANCE_TEXT, date: openingDay, at: openingAt, source: TRANSACTION_SOURCES.ADJUSTMENT,
     });
   }
 
@@ -170,25 +173,41 @@ async function seed(transaction) {
     const generated = generateMonth(month, cardBillDue);
     cardBillDue = 0;
     for (const g of generated) {
-      const date = zonedTime(g.date, g.hour, g.minute, tz);
-      if (date > now) continue; // the current month only runs up to today
+      const at = zonedTime(g.date, g.hour, g.minute, timezone);
+      if (at > now) continue; // the current month only runs up to today
       if (g.account === 'Credit Card' && g.type === T.EXPENSE) cardBillDue += g.amount;
       rows.push({
-        transaction_type: g.type,
-        amount: g.amount,
-        account_id: need(accounts, g.account, 'account'),
-        to_account_id: g.toAccount ? need(accounts, g.toAccount, 'account') : null,
-        category_id: need(categories, g.category, 'category'),
-        subcategory: g.subcategory,
-        original_text: g.text,
-        source: TRANSACTION_SOURCES.SAMPLE,
-        date,
+        type: g.type, amount: g.amount, account: g.account, toAccount: g.toAccount || null,
+        category: g.category, subcategory: g.subcategory, text: g.text,
+        date: g.date, at, source: TRANSACTION_SOURCES.SAMPLE,
       });
     }
   }
 
-  await Expense.bulkCreate(rows, { transaction });
-  return { count: rows.length, firstMonth, thisMonth };
+  return { rows, firstMonth, thisMonth, timezone };
+}
+
+/** Insert a ledger from buildSampleLedger(). Account and category names must already exist. */
+export async function insertSampleLedger({ rows }, transaction) {
+  const accounts = new Map((await Account.findAll({ raw: true, transaction })).map((a) => [a.name, a.id]));
+  const categories = new Map((await Category.findAll({ raw: true, transaction })).map((c) => [c.name, c.id]));
+  const need = (map, name, kind) => {
+    if (!map.has(name)) throw new Error(`Sample data needs the ${kind} "${name}". Start the API once so defaults are seeded.`);
+    return map.get(name);
+  };
+
+  await Expense.bulkCreate(rows.map((r) => ({
+    transaction_type: r.type,
+    amount: r.amount,
+    account_id: need(accounts, r.account, 'account'),
+    to_account_id: r.toAccount ? need(accounts, r.toAccount, 'account') : null,
+    category_id: need(categories, r.category, 'category'),
+    subcategory: r.subcategory,
+    original_text: r.text,
+    source: r.source,
+    date: r.at,
+  })), { transaction });
+  return rows.length;
 }
 
 async function main() {
@@ -200,7 +219,9 @@ async function main() {
 
   const result = await sequelize.transaction(async (transaction) => {
     const removed = await clearSample(transaction);
-    return { removed, ...(clearOnly ? {} : await seed(transaction)) };
+    if (clearOnly) return { removed };
+    const ledger = buildSampleLedger();
+    return { removed, count: await insertSampleLedger(ledger, transaction), ...ledger };
   });
 
   console.log(`Removed ${result.removed} sample row(s).`);
@@ -209,9 +230,12 @@ async function main() {
   }
 }
 
-main()
-  .catch((err) => {
-    console.error('Sample data failed:', err.message);
-    process.exitCode = 1;
-  })
-  .finally(() => sequelize.close());
+// Run only as a script (npm run seed:sample), not when imported by the eval suite.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main()
+    .catch((err) => {
+      console.error('Sample data failed:', err.message);
+      process.exitCode = 1;
+    })
+    .finally(() => sequelize.close());
+}

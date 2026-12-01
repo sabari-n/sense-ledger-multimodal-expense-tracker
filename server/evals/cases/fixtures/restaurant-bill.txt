@@ -1,0 +1,16 @@
+SAMPLE RESTAURANT & BAR
+Example Layout, Bengaluru
+Table: 12   Covers: 4   Steward: 7
+KOT No: 3381   Bill No: 20914
+Date: 15/11/2026  21:42
+Paneer Tikka        1   320.00
+Butter Naan         6   360.00
+Dal Makhani         1   290.00
+Veg Biryani         2   540.00
+Fresh Lime Soda     4   320.00
+Sub Total               1830.00
+CGST 2.5%                 45.75
+SGST 2.5%                 45.75
+Service Charge 5%         91.50
+Grand Total             2013.00
+Paid by Credit Card **** 0000

@@ -33,6 +33,10 @@ function getDuration(start) {
   return diff[0] + diff[1] / 1e9;
 }
 
+/** System message for every extraction call. Exported so the eval suite sends exactly the same. */
+export const EXTRACTION_SYSTEM_PROMPT =
+  'You are a financial entity extraction assistant. Always output a single flat JSON object with the extracted transaction fields: amount (number or null), category (string), subcategory (string), account (string), to_account (string or null), transaction_type ("expense"|"income"|"transfer"). If the input is a greeting or does not contain a financial transaction, return {"amount": null, "error": "No transaction detected"}. Never output a JSON schema, schema definition, or definitions object.';
+
 export const TRANSFER_NEEDS_TWO_ACCOUNTS =
   'A transfer needs two different accounts, e.g. "transfer 1000 from Union Bank to ICICI".';
 
@@ -350,7 +354,7 @@ export async function extractWithLLM(text, prompt) {
       messages: [
         {
           role: 'system',
-          content: 'You are a financial entity extraction assistant. Always output a single flat JSON object with the extracted transaction fields: amount (number or null), category (string), subcategory (string), account (string), to_account (string or null), transaction_type ("expense"|"income"|"transfer"). If the input is a greeting or does not contain a financial transaction, return {"amount": null, "error": "No transaction detected"}. Never output a JSON schema, schema definition, or definitions object.',
+          content: EXTRACTION_SYSTEM_PROMPT,
         },
         { role: 'user', content: prompt },
       ],

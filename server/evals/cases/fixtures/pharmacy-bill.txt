@@ -1,0 +1,15 @@
+SAMPLE PHARMACY
+Shop 4, Example Complex
+Ph: 080-00000000
+Invoice: PH/26/1187   Dt: 09-11-2026
+Patient: [NAME]   Dr: [DOCTOR]
+SNo Item            Qty   MRP     Amt
+1   Paracetamol 650  15   2.10    31.50
+2   Cough Syrup 100ml 1   118.00  118.00
+3   Vitamin C Tab    10   6.50    65.00
+Gross Amt                         214.50
+Discount 10%                      21.45
+Net Payable                       193.05
+Rounded Off                       193.00
+Paid: UPI  Ref 600000000000
+Get well soon

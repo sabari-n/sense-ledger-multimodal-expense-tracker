@@ -1,7 +1,9 @@
 # LLM Benchmark Results: 2026-11-22
 
 All five models were run in one pass with `./benchmarks/llm/run.sh llama3.2:1b llama3.2:3b gemma3:4b qwen2.5:7b llama3.1:8b --verbose`.
-Hardware: Apple M5 Pro (48 GB), Metal GPU, Ollama 0.40.17. 13 cases from [cases.json](cases.json).
+Hardware: Apple M5 Pro (48 GB), Metal GPU, Ollama 0.40.17. 13 cases (now part of [cases/extraction.json](cases/extraction.json)).
+
+> Historical results from the original `benchmarks/llm` script, which the [eval suite](README.md) replaces.
 
 - **Raw** scores the model's own JSON answer.
 - **Final** scores the answer after the app's rules (`normalizeExtracted`). This is what the app saves.
